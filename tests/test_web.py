@@ -27,6 +27,11 @@ class TestDentalWebApp(unittest.TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"DentalCheck: Deteksi Masalah Kesehatan Gigi", res.data)
+        self.assertIn(b"Kurva Pelatihan", res.data)
+
+        eval_img = self.client.get("/static/eval/results.png")
+        self.assertEqual(eval_img.status_code, 200)
+        eval_img.close()
 
         health = self.client.get("/health")
         self.assertEqual(health.status_code, 200)

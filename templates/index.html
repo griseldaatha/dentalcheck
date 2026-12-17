@@ -49,6 +49,15 @@
   th{color:var(--muted);font-size:13px}
   .scroll{overflow-x:auto}
   .catatan{margin-top:18px;font-size:13px;color:var(--muted)}
+  .eval-card{margin-top:18px}
+  .eval-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .eval-head h2{margin:0;font-size:17px}
+  .eval-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media (max-width:760px){.eval-grid{grid-template-columns:1fr}}
+  .eval-item{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafafa}
+  .eval-item.full{grid-column:1 / -1}
+  .eval-item p{margin:0 0 8px;font-size:13px;font-weight:600}
+  .eval-item img{width:100%;height:auto;border-radius:6px;display:block}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -139,6 +148,41 @@
       {% endif %}
     </section>
   </div>
+
+  <section class="card eval-card">
+    <div class="eval-head">
+      <h2>Kurva Pelatihan &amp; Evaluasi Model</h2>
+      <div class="chips" style="margin:0">
+        <span class="chip"><b>Val mAP@0.5</b>: 78.6%</span>
+        <span class="chip"><b>Test mAP@0.5</b>: 89.0%</span>
+        <span class="chip"><b>Precision</b>: 74.5%</span>
+        <span class="chip"><b>Recall</b>: 76.6%</span>
+      </div>
+    </div>
+
+    <div class="eval-grid">
+      <div class="eval-item full">
+        <p>Kurva Training &amp; Validasi (Loss, Precision, Recall, mAP)</p>
+        <img src="{{ url_for('static', filename='eval/results.png') }}" alt="Kurva Training Results">
+      </div>
+      <div class="eval-item">
+        <p>Confusion Matrix (Validation)</p>
+        <img src="{{ url_for('static', filename='eval/confusion_matrix_val.png') }}" alt="Confusion Matrix Validation">
+      </div>
+      <div class="eval-item">
+        <p>Confusion Matrix (Test)</p>
+        <img src="{{ url_for('static', filename='eval/confusion_matrix_test.png') }}" alt="Confusion Matrix Test">
+      </div>
+      <div class="eval-item">
+        <p>Precision-Recall Curve (Test)</p>
+        <img src="{{ url_for('static', filename='eval/pr_curve_test.png') }}" alt="PR Curve Test">
+      </div>
+      <div class="eval-item">
+        <p>F1-Confidence Curve (Validation)</p>
+        <img src="{{ url_for('static', filename='eval/f1_curve_val.png') }}" alt="F1 Curve Validation">
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
