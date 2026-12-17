@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DentalCheck: Deteksi Masalah Kesehatan Gigi</title>
+<style>
+  :root{
+    --bg:#f4f7f7; --card:#ffffff; --text:#182b2e; --muted:#637679; --line:#d8e2e3;
+    --btn:#0f5257; --btn-text:#ffffff; --err-bg:#fdecef; --err:#a3233f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+  .container{max-width:1020px;margin:0 auto;padding:28px 18px 40px}
+  h1{margin:0 0 20px;font-size:28px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .upload-box{display:block;position:relative;border:2px dashed var(--line);border-radius:10px;padding:22px 14px;text-align:center;cursor:pointer}
+  .upload-box:hover,.upload-box.over{border-color:var(--btn);background:#eef5f5}
+  .upload-box input{position:absolute;opacity:0;width:1px;height:1px}
+  .upload-box span{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+  .btn-cam{width:100%;margin-top:10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+  .btn-cam:hover{border-color:var(--btn)}
+  .cam-wrap{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafafa}
+  .cam-wrap video{width:100%;border-radius:6px;background:#000;display:block}
+  .cam-row{display:flex;gap:8px;margin-top:8px}
+  .cam-row button{flex:1;padding:7px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+  #namaFile{margin:10px 0 0;font-size:13px;color:var(--muted);word-break:break-all}
+  .preview-kecil{margin-top:8px;text-align:center}
+  .preview-kecil img{max-width:100%;max-height:160px;border-radius:8px;border:1px solid var(--line)}
+  .conf-row{display:flex;justify-content:space-between;margin:16px 0 6px;font-size:14px;font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--btn)}
+  .btn-submit{width:100%;margin-top:16px;padding:11px 14px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-text);font-size:15px;font-weight:600;cursor:pointer}
+  .btn-submit:disabled{opacity:.6;cursor:not-allowed}
+  .alert{background:var(--err-bg);color:var(--err);padding:11px 14px;border-radius:8px;margin-bottom:16px;font-size:14px}
+  .top-hasil{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+  .tab.aktif{background:var(--btn);border-color:var(--btn);color:#fff}
+  .btn-download{padding:6px 12px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--text);font-size:13px;font-weight:600}
+  .foto-hasil{width:100%;max-height:440px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fafafa;display:block}
+  .kosong{min-height:240px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:8px;padding:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:13px}
+  .scroll{overflow-x:auto}
+  .catatan{margin-top:18px;font-size:13px;color:var(--muted)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="container">
+  <h1>DentalCheck: Deteksi Masalah Kesehatan Gigi</h1>
+
+  {% if not model_ok %}
+    <div class="alert">{{ model_error }}</div>
+  {% endif %}
+  <div id="errClient" class="alert" hidden></div>
+  {% if error %}
+    <div class="alert">{{ error }}</div>
+  {% endif %}
+
+  <div class="grid">
+    <form class="card" method="post" action="/predict" enctype="multipart/form-data" id="formDeteksi">
+      <label class="upload-box" id="dropArea">
+        <strong>Pilih atau seret foto ke sini</strong>
+        <span>JPG, PNG, WEBP (maks. 8 MB)</span>
+        <input type="file" name="gambar" id="inputGambar" accept=".jpg,.jpeg,.png,.webp,image/*" required>
+      </label>
+
+      <button type="button" class="btn-cam" id="btnKamera">Pakai Kamera</button>
+
+      <div class="cam-wrap" id="boxKamera" hidden>
+        <video id="videoKamera" autoplay playsinline muted></video>
+        <div class="cam-row">
+          <button type="button" id="btnAmbil">Ambil Foto</button>
+          <button type="button" id="btnTutup">Tutup</button>
+        </div>
+      </div>
+
+      <p id="namaFile">Belum ada foto dipilih</p>
+      <div class="preview-kecil" id="boxPreview" hidden>
+        <img id="imgPreview" alt="Preview foto">
+      </div>
+
+      <div class="conf-row">
+        <label for="conf">Confidence</label>
+        <span id="nilaiConf">{{ '%.2f'|format(conf) }}</span>
+      </div>
+      <input type="range" id="conf" name="conf" min="0.10" max="0.90" step="0.05" value="{{ '%.2f'|format(conf) }}">
+
+      <button type="submit" class="btn-submit" id="btnSubmit" {% if not model_ok %}disabled{% endif %}>Deteksi</button>
+    </form>
+
+    <section class="card">
+      {% if hasil %}
+        <div class="top-hasil">
+          <div class="tabs">
+            <button type="button" class="tab aktif" id="tabHasil">Hasil</button>
+            <button type="button" class="tab" id="tabAsli">Asli</button>
+          </div>
+          <a class="btn-download" href="{{ url_for('static', filename=hasil.gambar_hasil) }}" download="hasil_deteksi.jpg">Unduh</a>
+        </div>
+
+        <img class="foto-hasil" id="fotoHasil" src="{{ url_for('static', filename=hasil.gambar_hasil) }}" alt="Hasil deteksi">
+        <img class="foto-hasil" id="fotoAsli" src="{{ url_for('static', filename=hasil.gambar_asli) }}" alt="Foto asli" hidden>
+
+        {% if hasil.deteksi %}
+          <div class="chips">
+            {% for nama, item in hasil.ringkasan.items() %}
+              <span class="chip"><span class="dot" style="background:{{ item.color }}"></span><b>{{ nama }}</b>: {{ item.jumlah }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="scroll">
+            <table>
+              <thead><tr><th>No</th><th>Objek</th><th>Confidence</th><th>Bounding Box</th></tr></thead>
+              <tbody>
+                {% for d in hasil.deteksi %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td><span class="dot" style="background:{{ d.color }};margin-right:6px"></span>{{ d.kelas }}</td>
+                  <td>{{ '%.2f'|format(d.confidence) }}</td>
+                  <td>{{ d.bbox|join(', ') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="catatan">Tidak ada objek terdeteksi di confidence {{ '%.2f'|format(conf) }}.</p>
+        {% endif %}
+      {% else %}
+        <div class="kosong">Hasil deteksi akan muncul di sini.</div>
+      {% endif %}
+    </section>
+  </div>
+</main>
+
+<script>
+  const inputGambar = document.getElementById('inputGambar');
+  const dropArea = document.getElementById('dropArea');
+  const namaFile = document.getElementById('namaFile');
+  const boxPreview = document.getElementById('boxPreview');
+  const imgPreview = document.getElementById('imgPreview');
+  const conf = document.getElementById('conf');
+  const nilaiConf = document.getElementById('nilaiConf');
+  const formDeteksi = document.getElementById('formDeteksi');
+  const btnSubmit = document.getElementById('btnSubmit');
+  const errClient = document.getElementById('errClient');
+
+  const btnKamera = document.getElementById('btnKamera');
+  const boxKamera = document.getElementById('boxKamera');
+  const videoKamera = document.getElementById('videoKamera');
+  const btnAmbil = document.getElementById('btnAmbil');
+  const btnTutup = document.getElementById('btnTutup');
+  let stream = null;
+
+  function tampilError(pesan) {
+    errClient.textContent = pesan;
+    errClient.hidden = false;
+  }
+
+  function pilihFile(file) {
+    errClient.hidden = true;
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      tampilError('Ukuran foto terlalu besar, maksimal 8 MB.');
+      inputGambar.value = '';
+      boxPreview.hidden = true;
+      namaFile.textContent = 'Belum ada foto dipilih';
+      return;
+    }
+    namaFile.textContent = file.name;
+    imgPreview.src = URL.createObjectURL(file);
+    boxPreview.hidden = false;
+  }
+
+  conf.addEventListener('input', () => {
+    nilaiConf.textContent = Number(conf.value).toFixed(2);
+  });
+
+  inputGambar.addEventListener('change', () => {
+    if (inputGambar.files.length) pilihFile(inputGambar.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => dropArea.addEventListener(ev, e => {
+    e.preventDefault();
+    dropArea.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dropArea.addEventListener(ev, e => {
+    e.preventDefault();
+    dropArea.classList.remove('over');
+  }));
+  dropArea.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) {
+      inputGambar.files = e.dataTransfer.files;
+      pilihFile(inputGambar.files[0]);
+    }
+  });
+
+  function tutupKamera() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    videoKamera.srcObject = null;
+    boxKamera.hidden = true;
+  }
+
+  btnKamera.addEventListener('click', async () => {
+    errClient.hidden = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      tampilError('Browser tidak mendukung kamera langsung.');
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      videoKamera.srcObject = stream;
+      boxKamera.hidden = false;
+    } catch {
+      tampilError('Kamera tidak bisa dibuka.');
+    }
+  });
+
+  btnTutup.addEventListener('click', tutupKamera);
+
+  btnAmbil.addEventListener('click', () => {
+    if (!videoKamera.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoKamera.videoWidth;
+    canvas.height = videoKamera.videoHeight;
+    canvas.getContext('2d').drawImage(videoKamera, 0, 0);
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const file = new File([blob], 'foto_kamera.jpg', { type: 'image/jpeg' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      inputGambar.files = dt.files;
+      pilihFile(file);
+      tutupKamera();
+    }, 'image/jpeg', 0.92);
+  });
+
+  const tabHasil = document.getElementById('tabHasil');
+  const tabAsli = document.getElementById('tabAsli');
+  const fotoHasil = document.getElementById('fotoHasil');
+  const fotoAsli = document.getElementById('fotoAsli');
+  if (tabHasil && tabAsli) {
+    tabHasil.addEventListener('click', () => {
+      tabHasil.classList.add('aktif');
+      tabAsli.classList.remove('aktif');
+      fotoHasil.hidden = false;
+      fotoAsli.hidden = true;
+    });
+    tabAsli.addEventListener('click', () => {
+      tabAsli.classList.add('aktif');
+      tabHasil.classList.remove('aktif');
+      fotoAsli.hidden = false;
+      fotoHasil.hidden = true;
+    });
+  }
+
+  formDeteksi.addEventListener('submit', e => {
+    if (!inputGambar.files || !inputGambar.files.length) {
+      e.preventDefault();
+      tampilError('Pilih foto dulu.');
+      return;
+    }
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Memproses...';
+  });
+
+  window.addEventListener('pageshow', () => {
+    if (!{{ 'true' if model_ok else 'false' }}) return;
+    btnSubmit.disabled = false;
+    btnSubmit.textContent = 'Deteksi';
+  });
+</script>
+</body>
+</html>
