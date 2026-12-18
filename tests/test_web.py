@@ -27,7 +27,7 @@ class TestDentalWebApp(unittest.TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"DentalCheck: Deteksi Masalah Kesehatan Gigi", res.data)
-        self.assertIn(b"Kurva Pelatihan", res.data)
+        self.assertNotIn(b"Kurva Pelatihan", res.data)
 
         eval_img = self.client.get("/static/eval/results.png")
         self.assertEqual(eval_img.status_code, 200)
@@ -89,6 +89,7 @@ class TestDentalWebApp(unittest.TestCase):
         self.assertEqual(html_res.status_code, 200)
         self.assertIn(b"Unduh", html_res.data)
         self.assertIn(b"Bounding Box", html_res.data)
+        self.assertIn(b"Kurva Pelatihan", html_res.data)
 
 
 if __name__ == "__main__":
